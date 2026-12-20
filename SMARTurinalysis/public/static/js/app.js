@@ -2,7 +2,9 @@ import { glide } from "./smooth.js"
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null && k !== false)); return n }
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches
-const KEY = "uronexa.readings", ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3", RPC = "http://127.0.0.1:8545"
+const CHAIN = JSON.parse(document.getElementById("chain").textContent), LOCAL = CHAIN.id === 31337
+const NETS = { 31337: "Hardhat Local", 11155111: "Sepolia" }, NET = NETS[CHAIN.id] || `chain ${CHAIN.id}`, HEX = "0x" + CHAIN.id.toString(16)
+const KEY = "uronexa.readings", ADDRESS = CHAIN.address, RPC = CHAIN.rpc
 const ABI = ["function mintRecord(uint256 _riskScore, string _ipfsHash)", "function getHistory(address) view returns (tuple(uint256 riskScore,string ipfsHash,uint256 timestamp)[])"]
 const STAGES = ["#c9582f", "#d79b2b", "#4a9c8e", "#12392b"], BAND = s => s <= 10 ? "#3f8f60" : s <= 30 ? "#b98410" : s <= 60 ? "#d0652a" : "#b8324c"
 let now = null, photo = null, picture = null, talk = [], answers = new Set(), focus = null, graph = "one"
@@ -41,8 +43,17 @@ $$("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go))
 $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => { e.preventDefault(); glide($(a.getAttribute("href"))) }))
 
 // ---------- reading a photo
+// big phone photos are made smaller first (the reader works at 1100 pixels anyway; hosts limit uploads)
+async function shrink(file) {
+  if (file.size < 2.5e6 || !window.createImageBitmap) return file
+  try {
+    const im = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement("canvas")
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height)
+    const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.93)); return b ? new File([b], "photo.jpg", { type: "image/jpeg" }) : file
+  } catch { return file }
+}
 async function analyze(file) {
-  const form = new FormData(); form.append("image", file)
+  const form = new FormData(); form.append("image", await shrink(file))
   const r = await fetch("/analyze", { method: "POST", body: form }), d = await r.json().catch(() => ({ error: "The server had a problem. Please try again." }))
   if (!r.ok) throw new Error(d.error); return d
 }
@@ -192,16 +203,16 @@ $("#seal").onclick = async e => {
   const b = e.currentTarget; if (now.tx) return sealed(now.tx); if (!account && !await connect()) return
   b.disabled = true; b.textContent = "Waiting for your wallet…"
   try {
-    try { await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x7a69" }] }) }
-    catch (x) { if (x.code !== 4902) throw x; await ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x7a69", chainName: "Hardhat Local", rpcUrls: [RPC], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 } }] }) }
+    try { await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: HEX }] }) }
+    catch (x) { if (x.code !== 4902) throw x; await ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: HEX, chainName: NET, rpcUrls: [RPC], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 } }] }) }
     const p = new ethers.BrowserProvider(ethereum); p.pollingInterval = 400
     if (await p.getCode(ADDRESS) === "0x") throw new Error("NO_CONTRACT")
     // a new account has no test ETH. The local test network can give it some, for free.
-    if (await p.getBalance(account) < 10n ** 16n) await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "hardhat_setBalance", params: [account, "0x56BC75E2D63100000"] }) })
+    if (LOCAL && await p.getBalance(account) < 10n ** 16n) await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "hardhat_setBalance", params: [account, "0x56BC75E2D63100000"] }) })
     let hash, note = ""
     try { hash = (await (await new ethers.Contract(ADDRESS, ABI, await p.getSigner()).mintRecord(now.score * 100, "sha256:" + now.fingerprint)).wait()).hash }
     catch (x) {
-      if (refused(x)) throw x
+      if (refused(x) || !LOCAL) throw x
       // MetaMask sometimes fails inside itself on a local test network (old saved data).
       // The local network can then save the record for the same address directly.
       console.warn("wallet failed, saving through the local network", x); hash = await direct(); note = "MetaMask could not send it, so the local test network saved it for your wallet address instead. It will not show in MetaMask's activity list. To sign it in MetaMask, open MetaMask, Settings, Advanced, press Clear activity tab data, and save a new reading."
@@ -228,9 +239,9 @@ function reason(x) {
   const t = `${x.message} ${x.info?.error?.message || ""} ${x.error?.message || ""}`.toLowerCase()
   if (x.message === "NO_CONTRACT") return "The contract is not on this network yet. Run the deploy step from the README and try again."
   if (x.code === "ACTION_REJECTED" || x.code === 4001 || t.includes("user rejected") || t.includes("user denied")) return "You said no in the wallet, so nothing was saved."
-  if (t.includes("insufficient funds")) return "This wallet account has no test ETH. Import one of the test accounts from the Hardhat terminal, or reload the page and try again."
+  if (t.includes("insufficient funds")) return LOCAL ? "This wallet account has no test ETH. Import one of the test accounts from the Hardhat terminal, or reload the page and try again." : `This wallet account has no test ETH on ${NET}. Get some free from a ${NET} faucet and try again.`
   if (t.includes("nonce")) return "MetaMask remembers an older test network. In MetaMask, open Settings, Advanced, and press Clear activity tab data. Then try again."
-  if (t.includes("chain") || t.includes("network")) return "MetaMask is on another network. Choose the network Hardhat Local (chain 31337) in MetaMask and try again."
+  if (t.includes("chain") || t.includes("network")) return `MetaMask is on another network. Choose the network ${NET} (chain ${CHAIN.id}) in MetaMask and try again.`
   if (t.includes("failed to fetch") || t.includes("econnrefused") || t.includes("timeout")) return "The local test network did not answer. Start it with the steps in the README and try again."
   return "The wallet stopped the save. The reason from the wallet is below."
 }

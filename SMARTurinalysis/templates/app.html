@@ -134,6 +134,7 @@
 <dialog aria-labelledby="dh"><h2 id="dh"></h2><p id="dt"></p><div id="dx"></div><button class="btn" id="close">Close</button></dialog>
 <aside class="chat hide" aria-label="Chat helper"><header><h2>Ask about your result</h2><button id="cx" aria-label="Close chat">×</button></header><div class="msgs" data-lenis-prevent aria-live="polite"></div><form><input id="q" type="text" aria-label="Your question" placeholder="Type a question" autocomplete="off"><button class="btn">Send</button></form></aside>
 <script src="/static/vendor/ethers.umd.min.js"></script><script src="/static/vendor/qrcode.js"></script>
+<script type="application/json" id="chain">{{ chain|tojson }}</script>
 <script type="module" src="/static/js/app.js"></script>
 </body>
 </html>

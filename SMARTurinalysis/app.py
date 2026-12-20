@@ -12,10 +12,16 @@ import chart
 import strip_reader
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-app = Flask(__name__)
+
+# the blockchain the website saves to. The defaults are the local test network from the README.
+CHAIN = {'id': int(os.environ.get('CHAIN_ID', '31337')),
+         'rpc': os.environ.get('RPC_URL', 'http://127.0.0.1:8545'),
+         'address': os.environ.get('CONTRACT_ADDRESS', '0x5FbDB2315678afecb367f032d93F642f64180aa3')}
+# public/static is served by Flask here and by the Vercel CDN when deployed
+app = Flask(__name__, static_folder='public/static', static_url_path='/static')
 app.config['MAX_CONTENT_LENGTH'] = 15 * 1024 * 1024
 
-# where each pad sits in static/img/plate.webp, in percent from the top
+# where each pad sits in public/static/img/plate.webp, in percent from the top
 PLATE = [('Urobilinogen', 5.5),
          ('Bilirubin', 13.8),
          ('Ketones', 22.1),
@@ -36,7 +42,7 @@ def home():
 
 @app.route('/app')
 def dashboard():
-    return render_template('app.html', questions=care.QUESTIONS, plate=PLATE)
+    return render_template('app.html', questions=care.QUESTIONS, plate=PLATE, chain=CHAIN)
 
 
 @app.route('/samples/<path:name>')

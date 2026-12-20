@@ -6,7 +6,7 @@
 
 **Take one photo of a urine test strip. See what every colour means, and what to do next.**
 
-[Watch the demo](#demo) · [See the screens](#the-screens) · [How it works](#how-it-works) · [Test results](#test-results) · [Run it](#run-it) · [Limits](#limits)
+[Watch the demo](#demo) · [See the screens](#the-screens) · [How it works](#how-it-works) · [Test results](#test-results) · [Run it](#run-it) · [Put it online](#put-it-online) · [Limits](#limits)
 
 </div>
 
@@ -223,6 +223,62 @@ cd ../contracts
 npm test                              # smart contract
 ```
 
+## Put it online
+
+The website goes on [Vercel](https://vercel.com) and the contract on **Sepolia**, the free public Ethereum test network. Both are free. Do part 1 first.
+
+### 1. Put the contract on Sepolia
+
+1. In MetaMask, turn on **Show test networks** and choose **Sepolia**.
+2. Create a **new account** only for this. Never use an account that holds real money.
+3. Get free Sepolia test ETH for that account from a faucet, for example the [Google Cloud Sepolia faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia).
+4. In MetaMask, open that account's details and copy its private key. Then deploy from the `contracts` folder. The key stays in the terminal and is never saved in a file.
+
+   ```bash
+   cd UronexaFinal/contracts
+   npm install
+   set DEPLOYER_KEY=your_private_key           # Windows, Command Prompt
+   # $env:DEPLOYER_KEY="your_private_key"      # Windows, PowerShell
+   # export DEPLOYER_KEY="your_private_key"    # Mac and Linux
+   npm run deploy:sepolia
+   ```
+
+5. It prints `UronexaLedger is at 0x...`. Copy this address. You can look it up on [sepolia.etherscan.io](https://sepolia.etherscan.io).
+6. Close the terminal, so the key is gone.
+
+It uses the free public Sepolia link `https://ethereum-sepolia-rpc.publicnode.com`. To use your own (for example from Alchemy), set `SEPOLIA_RPC_URL` the same way.
+
+### 2. Put the website on Vercel
+
+1. Sign in at [vercel.com](https://vercel.com) with GitHub.
+2. Choose **Add New → Project** and import **UronexaFinal**.
+3. Set **Root Directory** to `SMARTurinalysis`. Vercel finds the Flask app in `app.py` by itself.
+4. Open **Environment Variables** and add:
+
+   | Name | Value |
+   |---|---|
+   | `CHAIN_ID` | `11155111` |
+   | `RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` |
+   | `CONTRACT_ADDRESS` | the address from part 1 |
+   | `GEMINI_API_KEY` | your key, only if you want the chat helper |
+
+5. Press **Deploy**. After about two minutes you get a link like `https://uronexa.vercel.app`.
+
+### 3. Use it online
+
+1. Open the link, read a strip and press **Save on the blockchain**.
+2. MetaMask asks to switch to **Sepolia**. Say yes, then press **Confirm**.
+3. Each visitor needs a little free Sepolia test ETH from a faucet to save. Reading strips needs no wallet.
+4. **Check a record** works online too. Every saved record can be seen on sepolia.etherscan.io.
+
+When you push to GitHub, Vercel deploys the new version by itself. If you change `CONTRACT_ADDRESS`, press **Redeploy** in Vercel.
+
+Notes:
+
+- Without the variables, the website uses the local test network, so step 2 of [Run it](#run-it) still works on your computer.
+- Free test ETH from the website and the backup save only exist on the local network. Online, MetaMask always signs.
+- Big phone photos are made smaller in the browser before they are sent, because Vercel only takes uploads up to 4.5 MB.
+
 ## The code
 
 ```text
@@ -232,7 +288,7 @@ SMARTurinalysis/            the app (Flask, OpenCV, plain JavaScript, Three.js)
 ├── chart.py                colour charts, matching and score
 ├── care.py                 what every pad means, and the plan
 ├── samples/                seven real strip photos
-├── templates/, static/     home page and reader, 3D views, fonts and pictures
+├── templates/, public/static/  home page and reader, 3D views, fonts and pictures
 └── tests/                  server tests and the accuracy test
 contracts/                  the smart contract (Solidity, Hardhat)
 docs/                       demo video and pictures

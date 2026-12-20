@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "app.py": { "excludeFiles": "{public/**,venv/**,__pycache__/**}" }
+  }
+}
