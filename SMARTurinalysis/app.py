@@ -13,10 +13,14 @@ import strip_reader
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# the blockchain the website saves to. The defaults are the local test network from the README.
-CHAIN = {'id': int(os.environ.get('CHAIN_ID', '31337')),
-         'rpc': os.environ.get('RPC_URL', 'http://127.0.0.1:8545'),
-         'address': os.environ.get('CONTRACT_ADDRESS', '0x5FbDB2315678afecb367f032d93F642f64180aa3')}
+# the blockchain the website saves to: the local test network on a computer,
+# Sepolia (the public test network) on Vercel. Environment variables can change both.
+SEPOLIA = {'id': 11155111, 'rpc': 'https://ethereum-sepolia-rpc.publicnode.com', 'address': ''}
+LOCAL = {'id': 31337, 'rpc': 'http://127.0.0.1:8545', 'address': '0x5FbDB2315678afecb367f032d93F642f64180aa3'}
+_base = SEPOLIA if os.environ.get('VERCEL') else LOCAL
+CHAIN = {'id': int(os.environ.get('CHAIN_ID', _base['id'])),
+         'rpc': os.environ.get('RPC_URL', _base['rpc']),
+         'address': os.environ.get('CONTRACT_ADDRESS', _base['address'])}
 # public/static is served by Flask here and by the Vercel CDN when deployed
 app = Flask(__name__, static_folder='public/static', static_url_path='/static')
 app.config['MAX_CONTENT_LENGTH'] = 15 * 1024 * 1024

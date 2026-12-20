@@ -206,7 +206,7 @@ $("#seal").onclick = async e => {
     try { await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: HEX }] }) }
     catch (x) { if (x.code !== 4902) throw x; await ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: HEX, chainName: NET, rpcUrls: [RPC], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 } }] }) }
     const p = new ethers.BrowserProvider(ethereum); p.pollingInterval = 400
-    if (await p.getCode(ADDRESS) === "0x") throw new Error("NO_CONTRACT")
+    if (!ADDRESS || await p.getCode(ADDRESS) === "0x") throw new Error("NO_CONTRACT")
     // a new account has no test ETH. The local test network can give it some, for free.
     if (LOCAL && await p.getBalance(account) < 10n ** 16n) await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "hardhat_setBalance", params: [account, "0x56BC75E2D63100000"] }) })
     let hash, note = ""
