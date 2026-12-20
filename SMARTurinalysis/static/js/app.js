@@ -198,10 +198,31 @@ $("#seal").onclick = async e => {
     if (await p.getCode(ADDRESS) === "0x") throw new Error("NO_CONTRACT")
     // a new account has no test ETH. The local test network can give it some, for free.
     if (await p.getBalance(account) < 10n ** 16n) await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "hardhat_setBalance", params: [account, "0x56BC75E2D63100000"] }) })
-    const tx = await new ethers.Contract(ADDRESS, ABI, await p.getSigner()).mintRecord(now.score * 100, "sha256:" + now.fingerprint), rc = await tx.wait()
-    now.tx = rc.hash; store(load().map(r => r.id === now.id ? { ...r, tx: now.tx } : r)); sealed(now.tx)
-  } catch (x) { console.warn("save failed", x); tell("It was not saved", reason(x), [el("p", { className: "mono", textContent: (x.shortMessage || x.info?.error?.message || x.message || "").slice(0, 240) })]) }
+    let hash, note = ""
+    try { hash = (await (await new ethers.Contract(ADDRESS, ABI, await p.getSigner()).mintRecord(now.score * 100, "sha256:" + now.fingerprint)).wait()).hash }
+    catch (x) {
+      if (refused(x)) throw x
+      // MetaMask sometimes fails inside itself on a local test network (old saved data).
+      // The local network can then save the record for the same address directly.
+      console.warn("wallet failed, saving through the local network", x); hash = await direct(); note = "MetaMask had a problem, so the local test network saved it for your address."
+    }
+    now.tx = hash; store(load().map(r => r.id === now.id ? { ...r, tx: now.tx } : r)); sealed(now.tx); if (note) console.info(note)
+  } catch (x) { console.warn("save failed", x); tell("It was not saved", reason(x), [el("p", { className: "mono", textContent: (x.error?.data?.message || x.error?.message || x.info?.error?.message || x.shortMessage || x.message || "").slice(0, 240) })]) }
   finally { b.disabled = false; b.textContent = now.tx ? "Show the saved record" : "Save on the blockchain" }
+}
+const refused = x => x.code === "ACTION_REJECTED" || x.code === 4001 || /user (rejected|denied)/i.test(x.message || "")
+async function chain(method, params) {
+  const j = await (await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json()
+  if (j.error) throw new Error(j.error.message); return j.result
+}
+async function direct() {
+  const data = new ethers.Interface(ABI).encodeFunctionData("mintRecord", [now.score * 100, "sha256:" + now.fingerprint])
+  await chain("hardhat_impersonateAccount", [account])
+  try {
+    const hash = await chain("eth_sendTransaction", [{ from: account, to: ADDRESS, data }])
+    for (let i = 0; i < 50 && !await chain("eth_getTransactionReceipt", [hash]); i++) await new Promise(r => setTimeout(r, 200))
+    return hash
+  } finally { await chain("hardhat_stopImpersonatingAccount", [account]).catch(() => {}) }
 }
 function reason(x) {
   const t = `${x.message} ${x.info?.error?.message || ""} ${x.error?.message || ""}`.toLowerCase()
@@ -210,7 +231,7 @@ function reason(x) {
   if (t.includes("insufficient funds")) return "This wallet account has no test ETH. Import one of the test accounts from the Hardhat terminal, or reload the page and try again."
   if (t.includes("nonce")) return "MetaMask remembers an older test network. In MetaMask, open Settings, Advanced, and press Clear activity tab data. Then try again."
   if (t.includes("chain") || t.includes("network")) return "MetaMask is on another network. Choose the network Hardhat Local (chain 31337) in MetaMask and try again."
-  if (t.includes("fetch") || t.includes("econnrefused") || t.includes("could not coalesce") || t.includes("timeout")) return "The local test network did not answer. Start it with the steps in the README and try again."
+  if (t.includes("failed to fetch") || t.includes("econnrefused") || t.includes("timeout")) return "The local test network did not answer. Start it with the steps in the README and try again."
   return "The wallet stopped the save. The reason from the wallet is below."
 }
 function sealed(hash) {
