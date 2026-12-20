@@ -6,6 +6,8 @@
 
 **Take one photo of a urine test strip. See what every colour means, and what to do next.**
 
+### [Try it live: uronexa.vercel.app](https://uronexa.vercel.app)
+
 [Watch the demo](#demo) · [See the screens](#the-screens) · [How it works](#how-it-works) · [Test results](#test-results) · [Run it](#run-it) · [Put it online](#put-it-online) · [Limits](#limits)
 
 </div>
@@ -14,6 +16,8 @@
 > **Uronexa is a student project, not a medical device.** No laboratory and no doctor has checked its results. Never use it to make a health decision. Please ask a doctor.
 
 ## Demo
+
+**Live:** [uronexa.vercel.app](https://uronexa.vercel.app). Pick a sample strip, or take a photo of your own. Records are saved on the Sepolia test network, in the contract [`0x3fC50c5aa575e40C9AF5e8397583e13E89A14971`](https://sepolia.etherscan.io/address/0x3fC50c5aa575e40C9AF5e8397583e13E89A14971). To save one, switch MetaMask to Sepolia and get a little free test ETH from a Sepolia faucet.
 
 <div align="center">
 
@@ -226,6 +230,8 @@ npm test                              # smart contract
 ## Put it online
 
 The website goes on [Vercel](https://vercel.com) and the contract on **Sepolia**, the free public Ethereum test network. Both are free. Do part 1 first.
+
+The live site already uses the contract `0x3fC50c5aa575e40C9AF5e8397583e13E89A14971` on Sepolia, and the code uses it on Vercel by itself. On Vercel you only need to add `GEMINI_API_KEY` for the chat helper. Follow the steps below only to deploy your own copy.
 
 ### 1. Put the contract on Sepolia
 
