@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="docs/demo.mp4"><img src="docs/images/banner.webp" alt="Uronexa: scan a test strip, keep the result safe. The result page shows a risk score of 100." width="100%"></a>
+<a href="https://cdn.jsdelivr.net/gh/Saket207/UronexaFinal@main/docs/demo.mp4"><img src="docs/images/banner.webp" alt="Uronexa: scan a test strip, keep the result safe. The result page shows a risk score of 100." width="100%"></a>
 
 <br><br>
 
@@ -50,9 +50,9 @@ A urine test strip is cheap and fast. It has ten small pads, and each pad change
 
 <div align="center">
 
-<a href="https://github.com/Saket207/UronexaFinal/blob/main/docs/demo.mp4"><img src="docs/images/demo-video.webp" alt="Play the Uronexa demo video" width="85%"></a>
+<a href="https://cdn.jsdelivr.net/gh/Saket207/UronexaFinal@main/docs/demo.mp4"><img src="docs/images/demo-video.webp" alt="Play the Uronexa demo video" width="85%"></a>
 
-*Click the picture to open the video. It is 1 minute 30 seconds long, with voice and captions.*
+*Click the picture to play the video. It is 1 minute 30 seconds long, with voice and captions. You can also [download it](docs/demo.mp4).*
 
 </div>
 
