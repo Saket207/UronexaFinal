@@ -112,7 +112,12 @@ Run the same test with `python tests/benchmark.py`. The 170 pictures without a s
 
 ## Run it
 
-You need [Python](https://www.python.org/downloads/) 3.10 or newer.
+You need:
+
+- [Python](https://www.python.org/downloads/) 3.10 or newer, for the website.
+- [Node.js](https://nodejs.org) 18 or newer and the [MetaMask](https://metamask.io) browser extension, only for the blockchain part.
+
+### 1. Start the website
 
 ```bash
 git clone https://github.com/Saket207/UronexaFinal.git
@@ -124,36 +129,81 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open **http://127.0.0.1:5000** and pick a sample strip. Everything except the blockchain and the chat works now.
+Open **http://127.0.0.1:5000** and pick a sample strip. Reading strips, the 3D views, the care plan, history and printing all work now. Keep this terminal open.
 
-<details>
-<summary><b>Turn on the blockchain (optional)</b></summary>
+### 2. Start the blockchain (for "Save on the blockchain")
 
-<br>
-
-You need [Node.js](https://nodejs.org) 18 or newer and the [MetaMask](https://metamask.io) browser extension.
+Open a **second terminal** and start the local test network. Keep it open the whole time.
 
 ```bash
 cd UronexaFinal/contracts
 npm install
-npm run node            # keep this terminal open
-npm run deploy          # in a second terminal, same folder
+npm run node
 ```
 
-The contract must be at `0x5FbDB2315678afecb367f032d93F642f64180aa3`. It gets this address when it is the first thing on a fresh network.
+It prints 20 test accounts, each with a private key and 10000 test ETH. These keys are public. They only work on this local network.
 
-When you press **Save on the blockchain**, Uronexa adds the local network to MetaMask. If your account has no test ETH, the local network gives it some for free. This only works on the local test network. Never use an account with real money here.
+Open a **third terminal** and put the contract on the network:
 
-After a restart of the network, deploy again and clear the activity data in MetaMask.
+```bash
+cd UronexaFinal/contracts
+npm run deploy
+```
 
-</details>
+It must print `UronexaLedger is at 0x5FbDB2315678afecb367f032d93F642f64180aa3`. The website looks for the contract at that address. If you see a different address, stop the network (Ctrl + C in the second terminal), start it again and deploy again before doing anything else.
 
-<details>
-<summary><b>Turn on the chat helper (optional)</b></summary>
+### 3. Set up MetaMask (once)
 
-<br>
+1. Open MetaMask and choose **Add network → Add a network manually**:
 
-Get a free key from [Google AI Studio](https://aistudio.google.com/apikey), set it in the terminal and start the server again.
+   | Field | Value |
+   |---|---|
+   | Network name | Hardhat Local |
+   | RPC URL | `http://127.0.0.1:8545` |
+   | Chain ID | `31337` |
+   | Currency symbol | ETH |
+
+   If you skip this, the website asks MetaMask to add it when you first save. Have only **one** network with chain ID 31337. Delete any old "Localhost 8545" network.
+2. Choose **Import account** and paste the private key of **Account #0** from the second terminal. It has test ETH, so it can pay for saves. Never send real money to this account.
+3. Switch MetaMask to **Hardhat Local** and to the imported account.
+
+### 4. Save a reading
+
+1. Open **http://127.0.0.1:5000/app** and press **Ctrl + F5** once.
+2. Pick a sample strip, or take a photo. The result page opens.
+3. Scroll down to **Keep it, and prove it was not changed** and press **Save on the blockchain**.
+4. MetaMask opens. Press **Confirm**.
+5. A box shows the record number and a QR code. Press **Report file** to download the report.
+6. To check it later, open **Check a record**, paste the number and choose the report file. It says **They match**, or **They do not match** if someone changed the file.
+
+To list every saved record from the terminal, run `npm run records` in the `contracts` folder.
+
+### Every time you start the blockchain again
+
+The local network forgets everything when it stops. Each new start:
+
+1. Run `npm run node`, then `npm run deploy` again.
+2. In MetaMask, open **Settings → Advanced → Clear activity tab data**. MetaMask remembers the old network otherwise, and saves fail.
+3. Records saved before the restart are gone. Save new ones.
+
+### When saving does not work
+
+| What you see | What to do |
+|---|---|
+| "The contract is not on this network yet" | Run `npm run deploy` in the `contracts` folder. |
+| "The local test network did not answer" | The second terminal is closed or stopped. Run `npm run node`, then `npm run deploy`. |
+| "MetaMask is on another network" | Choose **Hardhat Local** (chain ID 31337) in MetaMask. |
+| "This wallet account has no test ETH" | Import Account #0 from the second terminal (step 3). |
+| "MetaMask remembers an older test network" | **Settings → Advanced → Clear activity tab data** in MetaMask. |
+| "MetaMask could not send it, so the local test network saved it…" | The record is saved, but not signed in MetaMask. Clear the activity tab data in MetaMask, reload the page and save again. |
+| MetaMask does not open at all | Click the MetaMask icon in the browser bar. The window may be waiting there. |
+| "MetaMask is needed" | Install MetaMask in this browser and reload. |
+
+The backup in the last row only exists on the local test network. It never runs on a real network.
+
+### Turn on the chat helper (optional)
+
+Get a free key from [Google AI Studio](https://aistudio.google.com/apikey). Set it in the first terminal, then start `python app.py` again.
 
 ```bash
 set GEMINI_API_KEY=your_key          # Windows, Command Prompt
@@ -161,21 +211,17 @@ set GEMINI_API_KEY=your_key          # Windows, Command Prompt
 # export GEMINI_API_KEY="your_key"   # Mac and Linux
 ```
 
-The key stays on the server. Your question and the result are sent to Google.
+The key stays on the server. Your question and the result are sent to Google. Without a key, everything else works and the chat says it is off.
 
-</details>
-
-<details>
-<summary><b>Run the tests</b></summary>
-
-<br>
+### Run the tests
 
 ```bash
-cd SMARTurinalysis && python -m unittest discover tests     # server and reader
-cd contracts && npm test                                    # smart contract
-```
+cd UronexaFinal/SMARTurinalysis
+python -m unittest discover tests     # website and strip reader
 
-</details>
+cd ../contracts
+npm test                              # smart contract
+```
 
 ## The code
 
