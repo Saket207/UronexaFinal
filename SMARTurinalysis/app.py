@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # the blockchain the website saves to: the local test network on a computer,
 # Sepolia (the public test network) on Vercel. Environment variables can change both.
-SEPOLIA = {'id': 11155111, 'rpc': 'https://ethereum-sepolia-rpc.publicnode.com', 'address': ''}
+SEPOLIA = {'id': 11155111, 'rpc': 'https://ethereum-sepolia-rpc.publicnode.com', 'address': '0x3fC50c5aa575e40C9AF5e8397583e13E89A14971'}
 LOCAL = {'id': 31337, 'rpc': 'http://127.0.0.1:8545', 'address': '0x5FbDB2315678afecb367f032d93F642f64180aa3'}
 _base = SEPOLIA if os.environ.get('VERCEL') else LOCAL
 CHAIN = {'id': int(os.environ.get('CHAIN_ID', _base['id'])),
