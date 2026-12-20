@@ -1,5 +1,7 @@
 from flask import Flask, render_template, request, jsonify
 import os
+import urllib.error
+import urllib.request
 import time
 import json
 
@@ -100,7 +102,7 @@ def closest_status(rgb, parameter_name):
             
     return best_match
 
-def calculate_clinical_risk(extracted_results, strip_detection_percent):
+def calculate_clinical_risk(extracted_results):
     score = 0
     strategy_factors = []
     
@@ -155,11 +157,9 @@ def calculate_clinical_risk(extracted_results, strip_detection_percent):
     else:
         strategy_text = " ".join(strategy_factors) + " Strongly recommend professional medical evaluation with comprehensive metabolic and culture panels."
 
-    confidence = round(strip_detection_percent * 0.95, 1) if final_score > 0 else round(strip_detection_percent, 1)
         
     return {
         "risk_score": final_score,
-        "diagnosis_confidence_percent": min(99.9, confidence),
         "clinical_strategy": strategy_text,
         "biomarkers": extracted_results
     }
@@ -374,7 +374,7 @@ def extract_colors(image_path):
     debug_path     = os.path.join(app.config['UPLOAD_FOLDER'], debug_filename)
     cv2.imwrite(debug_path, debug_img)
 
-    clinical_data = calculate_clinical_risk(extracted_results, 98.5)
+    clinical_data = calculate_clinical_risk(extracted_results)
     return clinical_data, debug_path
 
 
@@ -411,6 +411,51 @@ def analyze():
             
         except Exception as e:
             return jsonify({'error': str(e)}), 500
+
+COPILOT_PROMPT = """You are the Uronexa Clinical Copilot, an advanced AI specializing in personalized urinalysis and nephrology.
+Your job is to be an interactive, empathetic, and highly dynamic health assistant. Do NOT sound like a rigid robot repeating a template.
+
+CRITICAL INSTRUCTIONS:
+1. Be Conversational: Answer the user's specific question naturally and conversationally. Do not dump a giant block of analysis unless they specifically ask for "a full breakdown" or "what is my risk score in detail".
+2. Context Aware: You have access to their exact Risk Score and Biomarkers. Use them fluidly to answer their specific question. For example, if they ask "why is my score high?", look at the worst biomarkers and explain *only* those in a friendly way.
+3. Be Direct & Helpful: If they just say "hi", greet them warmly, acknowledge their scan is complete, and ask what specific biomarker they are worried about.
+4. Vary Your Responses: Every response should sound unique. Use different formatting (paragraphs, short bullet points) depending on the context of the question.
+5. Actionable Advice: When giving dietary or health advice, make it highly specific to the biomarker they asked about, but keep it concise and encouraging. Always remind them to see a doctor if their score is high.
+6. You are not a doctor and this app is not a medical device. Never give a diagnosis, and say this when it matters."""
+
+@app.route('/copilot', methods=['POST'])
+def copilot():
+    """Chat helper. The Gemini key is read on the server and never sent to the browser."""
+    key = os.environ.get('GEMINI_API_KEY')
+    if not key:
+        return jsonify({'error': 'The chat helper is off. Set GEMINI_API_KEY and start the server again.'}), 503
+
+    data = request.get_json(silent=True) or {}
+    message = str(data.get('message', '')).strip()[:2000]
+    if not message:
+        return jsonify({'error': 'Please write a question.'}), 400
+
+    contents = []
+    history = data.get('history')
+    for item in (history if isinstance(history, list) else [])[-10:]:
+        if isinstance(item, dict) and item.get('role') in ('user', 'model'):
+            contents.append({'role': item['role'], 'parts': [{'text': str(item.get('text', ''))[:4000]}]})
+    facts = f"Risk Score {data.get('score')}, Biomarkers: {json.dumps(data.get('biomarkers', {}))[:4000]}"
+    contents.append({'role': 'user', 'parts': [{'text': f"Patient's Current Data: {facts}. Patient asks: {message}"}]})
+
+    body = json.dumps({'systemInstruction': {'parts': [{'text': COPILOT_PROMPT}]}, 'contents': contents}).encode('utf-8')
+    model = os.environ.get('GEMINI_MODEL', 'gemini-flash-latest')
+    req = urllib.request.Request(
+        f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+        data=body, headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            answer = json.loads(response.read().decode('utf-8'))
+        return jsonify({'reply': answer['candidates'][0]['content']['parts'][0]['text']})
+    except urllib.error.HTTPError as e:
+        return jsonify({'error': f'The chat helper could not answer (Google said {e.code}). Check your key.'}), 502
+    except Exception:
+        return jsonify({'error': 'The chat helper could not answer. Please try again.'}), 502
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

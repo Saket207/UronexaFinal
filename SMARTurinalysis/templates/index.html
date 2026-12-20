@@ -390,7 +390,7 @@
                                     <span class="pulse-label">LIVE Analysis</span>
                                 </div>
                             </div>
-                            <span class="advisory-status">Physician Consensus Protocol v4.2 // SECURE</span>
+                            <span class="advisory-status">Written by fixed rules. Not checked by a doctor.</span>
                         </div>
                         <div class="clinical-seal">
                             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -411,8 +411,8 @@
                         <div class="memo-text-container">
                             <p id="clinical-strategy-text">Analyzing clinical data matrix...</p>
                             <div class="physician-signature">
-                                <span class="sig-label">Digitally Verified by:</span>
-                                <span class="sig-name">Dr. Uronexa AI, MD</span>
+                                <span class="sig-label">Not a diagnosis.</span>
+                                <span class="sig-name">Please ask a real doctor.</span>
                                 <div class="sig-seal">
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                                         <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
@@ -626,13 +626,13 @@
                         <!-- Dynamic QR will be injected here -->
                         <div class="qr-placeholder-glow"></div>
                     </div>
-                    <p class="qr-caption">Scan to view raw decentralized clinical JSON on IPFS.</p>
+                    <p class="qr-caption">Scan to see the result data.</p>
                 </div>
 
                 <!-- Right: Clinical Manifest -->
                 <div class="manifest-container glass-portal">
                     <div class="manifest-header">
-                        <span class="manifest-badge">OFFICIAL MEDICAL RECEIPT</span>
+                        <span class="manifest-badge">RESULT RECEIPT</span>
                         <div class="manifest-id" id="manifest-id">--</div>
                     </div>
 
@@ -723,34 +723,15 @@
     <script type="importmap">
       {
         "imports": {
-          "@google/generative-ai": "https://esm.run/@google/generative-ai",
           "marked": "https://esm.run/marked"
         }
       }
     </script>
     <script type="module">
-        import { GoogleGenerativeAI } from '@google/generative-ai';
         import { marked } from 'marked';
 
-        const API_KEY = "AIzaSyBBjEi_gOB81i_ZKhc5XpVp52hD4atrazM";
-        const genAI = new GoogleGenerativeAI(API_KEY);
-
-        const systemPrompt = `You are the Uronexa Clinical Copilot, an advanced AI specializing in personalized urinalysis and nephrology.
-Your job is to be an interactive, empathetic, and highly dynamic health assistant. Do NOT sound like a rigid robot repeating a template.
-
-CRITICAL INSTRUCTIONS:
-1. Be Conversational: Answer the user's specific question naturally and conversationally. Do not dump a giant block of analysis unless they specifically ask for "a full breakdown" or "what is my risk score in detail".
-2. Context Aware: You have access to their exact Risk Score and Biomarkers. Use them fluidly to answer their specific question. For example, if they ask "why is my score high?", look at the worst biomarkers and explain *only* those in a friendly way.
-3. Be Direct & Helpful: If they just say "hi", greet them warmly, acknowledge their scan is complete, and ask what specific biomarker they are worried about.
-4. Vary Your Responses: Every response should sound unique. Use different formatting (paragraphs, short bullet points) depending on the context of the question.
-5. Actionable Advice: When giving dietary or health advice, make it highly specific to the biomarker they asked about, but keep it concise and encouraging. Always remind them to see a doctor if their score is high.`;
-
-        const model = genAI.getGenerativeModel({
-            model: 'gemini-flash-latest',
-            systemInstruction: systemPrompt
-        });
-
-        let chatSession = null;
+        // The Gemini key stays on the server. See /copilot in app.py.
+        const chatLog = [];
 
         document.addEventListener('DOMContentLoaded', () => {
             const btnSend = document.getElementById('btn-copilot-send');
@@ -810,25 +791,25 @@ CRITICAL INSTRUCTIONS:
                 chatHistory.scrollTop = chatHistory.scrollHeight;
 
                 try {
-                    if (!chatSession) {
-                        chatSession = model.startChat({ history: [] });
-                    }
-
                     const score = window.uronexaData ? window.uronexaData.score : 'Pending Scan';
                     const biomarkers = window.uronexaData ? window.uronexaData.biomarkers : {};
 
-                    const contextAwarePrompt = `Patient's Current Data: Risk Score ${score}, Biomarkers: ${JSON.stringify(biomarkers)}. Patient asks: ${text}`;
+                    const reply = await fetch('/copilot', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: text, score, biomarkers, history: chatLog.slice(-10) })
+                    });
+                    const data = await reply.json().catch(() => ({}));
+                    if (!reply.ok) throw new Error(data.error || 'The chat helper is not available.');
 
-                    const result = await chatSession.sendMessage(contextAwarePrompt);
-                    const response = await result.response;
-
+                    chatLog.push({ role: 'user', text }, { role: 'model', text: data.reply });
                     chatHistory.removeChild(loadingDiv);
-                    appendMessage(response.text(), false);
+                    appendMessage(data.reply, false);
 
                 } catch (err) {
                     console.error('Copilot Error:', err);
                     chatHistory.removeChild(loadingDiv);
-                    appendMessage("Error communicating with Clinical AI: " + (err.message || err.toString()), false);
+                    appendMessage(err.message || "The chat helper is not available.", false);
                 }
 
                 inputField.disabled = false;
@@ -859,7 +840,7 @@ CRITICAL INSTRUCTIONS:
             const words = [
                 'Clinical Diagnostic AI  \u2022  Decentralized Health Ledger',
                 'Next-Gen Urinalysis  \u2022  Powered by Computer Vision',
-                'Secure  \u2022  Private  \u2022  Clinically Accurate'
+                'Secure  \u2022  Private  \u2022  Student Project'
             ];
             let wi = 0, ci = 0, deleting = false;
             const el = document.getElementById('typewriter-text');

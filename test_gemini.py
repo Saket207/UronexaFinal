@@ -1,17 +1,13 @@
 import urllib.request
 import json
-import ssl
+import os
 
-url = "https://generativelanguage.googleapis.com/v1beta/models?key=AIzaSyBBjEi_gOB81i_ZKhc5XpVp52hD4atrazM"
-
-ctx = ssl.create_default_context()
-ctx.check_hostname = False
-ctx.verify_mode = ssl.CERT_NONE
+url = "https://generativelanguage.googleapis.com/v1beta/models?key=" + os.environ["GEMINI_API_KEY"]
 
 req = urllib.request.Request(url)
 
 try:
-    with urllib.request.urlopen(req, context=ctx) as response:
+    with urllib.request.urlopen(req) as response:
         data = json.loads(response.read().decode('utf-8'))
         print("Available models:")
         for model in data.get('models', []):

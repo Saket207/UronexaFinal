@@ -112,12 +112,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let step = 0;
         const processSteps = [
-            "Initiating Neural Analysis...",
+            "Starting the Analysis...",
             "Isolating White Calibration Plate...",
             "Running 1D Matched Spatial Filter...",
             "Targeting Geometric Pad Centers...",
             "Extracting 5x5 Matrix Hue Vectors...",
-            "Mapping Diagnostic Confidence Networks..."
+            "Adding Up the Score..."
         ];
 
         // Ensure initially clear
@@ -428,7 +428,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // 1. Render Risk Score Dashboard
         const riskCircle = document.getElementById('risk-circle');
         const riskScoreVal = document.getElementById('risk-score-val');
-        const confidenceBadge = document.getElementById('confidence-badge');
         const clinicalText = document.getElementById('clinical-strategy-text');
 
         if (clinicalData.risk_score !== undefined) {
@@ -464,9 +463,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (riskScoreVal) riskScoreVal.innerText = startCount;
             }, stepTime);
 
-            if (confidenceBadge) {
-                confidenceBadge.innerText = `${clinicalData.diagnosis_confidence_percent || 0}% Confident`;
-            }
             if (clinicalText) {
                 clinicalText.innerHTML = clinicalData.clinical_strategy;
             }

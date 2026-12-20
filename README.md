@@ -115,7 +115,7 @@ These pictures use one of the sample strips in this repository.
 | **Doctor's terminal** | Finds a record by its transaction number | ✅ Reads from the same network |
 | **Clinical key** | QR code and receipt | 🟡 Works, but the picture is made by an outside website. [Read more](#-known-limits) |
 | **Second website** (React) | Another design for saving and checking | 🟡 An experiment. It shows a fixed sample result |
-| **AI chat helper** | Answers questions about the result with Google Gemini | 🟡 Needs a working Gemini key and the internet |
+| **AI chat helper** | Answers questions about the result with Google Gemini | 🟡 Needs your own Gemini key and the internet. The key stays on the server |
 
 <br>
 
@@ -213,6 +213,16 @@ python app.py
 
 Open **http://127.0.0.1:5000**, choose a strip from the `uploads` folder (for example `1772473417_Strip4.jpeg`) and press **Run Neural Analysis**. That's it!
 
+**The AI chat helper is optional.** It needs a free key from [Google AI Studio](https://aistudio.google.com/apikey). Set it in the same terminal, then start `python app.py` again:
+
+```bash
+set GEMINI_API_KEY=your_key          # Windows, Command Prompt
+# $env:GEMINI_API_KEY="your_key"     # Windows, PowerShell
+# export GEMINI_API_KEY="your_key"   # Mac and Linux
+```
+
+The key stays on the server. Never put it in the code.
+
 > [!TIP]
 > You can stop here. Reading, scoring and the voice all work without a blockchain.
 
@@ -264,13 +274,7 @@ cd apps/web
 npm run dev
 ```
 
-Open **http://localhost:5173**. For the AI chat helper, make a file called `.env` in `apps/web` with your own key:
-
-```env
-VITE_GEMINI_API_KEY=your_key
-```
-
-Use this only on your own computer. A key in a website like this can be seen by every visitor.
+Open **http://localhost:5173**. The AI chat helper here uses the server from Part A, so keep `python app.py` running.
 
 </details>
 
@@ -284,6 +288,7 @@ Use this only on your own computer. A key in a website like this can be seen by 
 |---|---|
 | `GET /` | The website |
 | `POST /analyze` | Send a photo in the field `image`. Returns the score, the text and the ten results |
+| `POST /copilot` | Asks the AI chat helper a question. Needs `GEMINI_API_KEY` on the server |
 | `GET /uploads/{file}` | Shows a photo that was uploaded |
 
 ### Smart contract
@@ -316,8 +321,8 @@ There is no function to edit or delete a record.
 We want this page to be honest, so here is what you should know:
 
 - **No medical testing.** Nobody has compared the results with a laboratory. Light, camera and strip brand can all change a color.
-- **Some words in the app are stronger than the app itself.** The button says "Neural Analysis", and the report mentions a physician. In fact, there is no neural network and no doctor behind it. It uses OpenCV and fixed rules.
-- **The "confidence" number is not measured.** It comes from a fixed value in the code.
+- **No neural network.** The button says "Neural Analysis", but the app uses OpenCV and fixed rules. No doctor checks the result.
+- **The pictures and the video show an earlier version.** A few words on the result page are now more careful.
 - **The blockchain is only on your computer.** When you stop Hardhat, the records are gone.
 - **The IPFS link is a placeholder.** The photo and the report are not stored on IPFS.
 - **The QR code is made by an outside website** (`api.qrserver.com`), so the result text is sent there. Don't use it with real patient data.
@@ -330,8 +335,7 @@ We want this page to be honest, so here is what you should know:
 1. Test the colors against real laboratory results.
 2. Correct the light in each photo with a color card.
 3. Make the QR code inside the app, so no data leaves the computer.
-4. Move the AI chat helper to the server, so its key stays private.
-5. Connect the React website to the strip reader.
+4. Connect the React website to the strip reader.
 
 <br>
 
