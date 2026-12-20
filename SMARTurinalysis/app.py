@@ -148,7 +148,7 @@ def copilot():
 
     body = json.dumps({'systemInstruction': {'parts': [{'text': COPILOT_PROMPT}]}, 'contents': contents}).encode('utf-8')
     # when one Google model is busy (503 or 429), the next one is tried
-    models = [os.environ.get('GEMINI_MODEL', 'gemini-flash-latest'), 'gemini-2.5-flash-lite', 'gemini-2.5-flash']
+    models = [os.environ.get('GEMINI_MODEL', 'gemini-flash-lite-latest'), 'gemini-3.5-flash-lite', 'gemini-flash-latest']
     problem = 'no answer'
     for model in dict.fromkeys(models):
         req = urllib.request.Request(
