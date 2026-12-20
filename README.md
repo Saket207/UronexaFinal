@@ -142,7 +142,7 @@ npm run deploy          # in a second terminal, same folder
 
 The contract must be at `0x5FbDB2315678afecb367f032d93F642f64180aa3`. It gets this address when it is the first thing on a fresh network.
 
-In MetaMask, choose **Import account** and paste a private key from the first terminal. These keys are public test keys. Never send real money to them. When you press **Save on the blockchain**, Uronexa adds the local network for you.
+When you press **Save on the blockchain**, Uronexa adds the local network to MetaMask. If your account has no test ETH, the local network gives it some for free. This only works on the local test network. Never use an account with real money here.
 
 After a restart of the network, deploy again and clear the activity data in MetaMask.
 

@@ -196,10 +196,22 @@ $("#seal").onclick = async e => {
     catch (x) { if (x.code !== 4902) throw x; await ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x7a69", chainName: "Hardhat Local", rpcUrls: [RPC], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 } }] }) }
     const p = new ethers.BrowserProvider(ethereum); p.pollingInterval = 400
     if (await p.getCode(ADDRESS) === "0x") throw new Error("NO_CONTRACT")
+    // a new account has no test ETH. The local test network can give it some, for free.
+    if (await p.getBalance(account) < 10n ** 16n) await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "hardhat_setBalance", params: [account, "0x56BC75E2D63100000"] }) })
     const tx = await new ethers.Contract(ADDRESS, ABI, await p.getSigner()).mintRecord(now.score * 100, "sha256:" + now.fingerprint), rc = await tx.wait()
     now.tx = rc.hash; store(load().map(r => r.id === now.id ? { ...r, tx: now.tx } : r)); sealed(now.tx)
-  } catch (x) { tell("It was not saved", x.message === "NO_CONTRACT" ? "The contract is not on this network yet. Run the deploy step from the README and try again." : x.code === "ACTION_REJECTED" || x.code === 4001 ? "You said no in the wallet, so nothing was saved." : "The local test network did not answer. Start it with the steps in the README and try again.") }
+  } catch (x) { console.warn("save failed", x); tell("It was not saved", reason(x), [el("p", { className: "mono", textContent: (x.shortMessage || x.info?.error?.message || x.message || "").slice(0, 240) })]) }
   finally { b.disabled = false; b.textContent = now.tx ? "Show the saved record" : "Save on the blockchain" }
+}
+function reason(x) {
+  const t = `${x.message} ${x.info?.error?.message || ""} ${x.error?.message || ""}`.toLowerCase()
+  if (x.message === "NO_CONTRACT") return "The contract is not on this network yet. Run the deploy step from the README and try again."
+  if (x.code === "ACTION_REJECTED" || x.code === 4001 || t.includes("user rejected") || t.includes("user denied")) return "You said no in the wallet, so nothing was saved."
+  if (t.includes("insufficient funds")) return "This wallet account has no test ETH. Import one of the test accounts from the Hardhat terminal, or reload the page and try again."
+  if (t.includes("nonce")) return "MetaMask remembers an older test network. In MetaMask, open Settings, Advanced, and press Clear activity tab data. Then try again."
+  if (t.includes("chain") || t.includes("network")) return "MetaMask is on another network. Choose the network Hardhat Local (chain 31337) in MetaMask and try again."
+  if (t.includes("fetch") || t.includes("econnrefused") || t.includes("could not coalesce") || t.includes("timeout")) return "The local test network did not answer. Start it with the steps in the README and try again."
+  return "The wallet stopped the save. The reason from the wallet is below."
 }
 function sealed(hash) {
   const q = qrcode(0, "M"); q.addData(hash); q.make(); const box = el("div", { className: "qr" }); box.innerHTML = q.createSvgTag({ scalable: true, margin: 0 })
