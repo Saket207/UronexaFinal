@@ -204,9 +204,9 @@ $("#seal").onclick = async e => {
       if (refused(x)) throw x
       // MetaMask sometimes fails inside itself on a local test network (old saved data).
       // The local network can then save the record for the same address directly.
-      console.warn("wallet failed, saving through the local network", x); hash = await direct(); note = "MetaMask had a problem, so the local test network saved it for your address."
+      console.warn("wallet failed, saving through the local network", x); hash = await direct(); note = "MetaMask could not send it, so the local test network saved it for your wallet address instead. It will not show in MetaMask's activity list. To sign it in MetaMask, open MetaMask, Settings, Advanced, press Clear activity tab data, and save a new reading."
     }
-    now.tx = hash; store(load().map(r => r.id === now.id ? { ...r, tx: now.tx } : r)); sealed(now.tx); if (note) console.info(note)
+    now.tx = hash; store(load().map(r => r.id === now.id ? { ...r, tx: now.tx } : r)); sealed(now.tx); if (note) $("#dt").textContent = note
   } catch (x) { console.warn("save failed", x); tell("It was not saved", reason(x), [el("p", { className: "mono", textContent: (x.error?.data?.message || x.error?.message || x.info?.error?.message || x.shortMessage || x.message || "").slice(0, 240) })]) }
   finally { b.disabled = false; b.textContent = now.tx ? "Show the saved record" : "Save on the blockchain" }
 }
