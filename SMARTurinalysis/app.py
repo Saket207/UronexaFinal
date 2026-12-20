@@ -152,13 +152,14 @@ def copilot():
         f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
         data=body, headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
     try:
-        with urllib.request.urlopen(req, timeout=30) as response:
+        with urllib.request.urlopen(req, timeout=55) as response:
             answer = json.loads(response.read().decode('utf-8'))
         return jsonify({'reply': answer['candidates'][0]['content']['parts'][0]['text']})
     except urllib.error.HTTPError as e:
         return jsonify({'error': f'The chat helper could not answer (Google said {e.code}). Check your key.'}), 502
-    except Exception:
-        return jsonify({'error': 'The chat helper could not answer. Please try again.'}), 502
+    except Exception as e:
+        app.logger.warning('chat failed: %s', type(e).__name__)
+        return jsonify({'error': f'The chat helper could not answer ({type(e).__name__}). Please try again.'}), 502
 
 
 if __name__ == '__main__':
