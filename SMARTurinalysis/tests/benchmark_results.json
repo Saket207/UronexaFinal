@@ -1,0 +1,117 @@
+{
+ "real, original": {
+  "photos": 7,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 100.0,
+  "pad_result_within_one_step": 100.0,
+  "right_when_marked_clear": 100.0,
+  "share_marked_clear": 84.3,
+  "first_version_found_all_10_pads": 71.4
+ },
+ "real, easy": {
+  "photos": 105,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 98.1,
+  "pad_result_within_one_step": 99.9,
+  "right_when_marked_clear": 98.9,
+  "share_marked_clear": 80.6,
+  "first_version_found_all_10_pads": 41.0
+ },
+ "real, normal": {
+  "photos": 105,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 96.3,
+  "pad_result_within_one_step": 99.3,
+  "right_when_marked_clear": 98.5,
+  "share_marked_clear": 81.2,
+  "first_version_found_all_10_pads": 7.6
+ },
+ "real, hard": {
+  "photos": 105,
+  "found_all_10_pads": 90.5,
+  "refused": 4.8,
+  "read_in_the_wrong_place": 4.8,
+  "pad_result_right": 95.5,
+  "pad_result_within_one_step": 99.4,
+  "right_when_marked_clear": 98.2,
+  "share_marked_clear": 79.3,
+  "first_version_found_all_10_pads": 0.0
+ },
+ "drawn H10, easy": {
+  "photos": 50,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 98.6,
+  "pad_result_within_one_step": 100.0,
+  "right_when_marked_clear": 99.6,
+  "share_marked_clear": 95.8,
+  "first_version_found_all_10_pads": 46.0
+ },
+ "drawn H10, normal": {
+  "photos": 50,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 97.6,
+  "pad_result_within_one_step": 100.0,
+  "right_when_marked_clear": 99.6,
+  "share_marked_clear": 95.0,
+  "first_version_found_all_10_pads": 6.0
+ },
+ "drawn H10, hard": {
+  "photos": 50,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 93.8,
+  "pad_result_within_one_step": 99.8,
+  "right_when_marked_clear": 97.4,
+  "share_marked_clear": 90.6,
+  "first_version_found_all_10_pads": 0.0
+ },
+ "drawn Multistix, easy": {
+  "photos": 50,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 97.4,
+  "pad_result_within_one_step": 100.0,
+  "right_when_marked_clear": 99.4,
+  "share_marked_clear": 94.2,
+  "first_version_found_all_10_pads": 66.0
+ },
+ "drawn Multistix, normal": {
+  "photos": 50,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 97.8,
+  "pad_result_within_one_step": 100.0,
+  "right_when_marked_clear": 99.4,
+  "share_marked_clear": 94.4,
+  "first_version_found_all_10_pads": 10.0
+ },
+ "drawn Multistix, hard": {
+  "photos": 50,
+  "found_all_10_pads": 100.0,
+  "refused": 0.0,
+  "read_in_the_wrong_place": 0.0,
+  "pad_result_right": 94.2,
+  "pad_result_within_one_step": 99.8,
+  "right_when_marked_clear": 95.9,
+  "share_marked_clear": 88.2,
+  "first_version_found_all_10_pads": 0.0
+ },
+ "pictures without a strip": {
+  "photos": 170,
+  "refused": 100.0,
+  "first_version_refused": 30.0
+ }
+}

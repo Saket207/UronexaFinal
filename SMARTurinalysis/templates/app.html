@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Read a strip | Uronexa</title>
+<link rel="icon" href="/static/img/icon.svg">
+<link rel="stylesheet" href="/static/css/base.css"><link rel="stylesheet" href="/static/css/app.css">
+<script type="importmap">{"imports":{"three":"/static/vendor/three.module.min.js","three/addons/":"/static/vendor/addons/","lenis":"/static/vendor/lenis.mjs"}}</script>
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="/"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i>Uronexa</a>
+  <nav aria-label="Main"><button data-go="read">Read a strip</button><button data-go="result">Result</button><button data-go="history">History <span id="n-hist"></span></button><button data-go="check">Check a record</button></nav>
+  <button class="wal" id="wallet">Connect wallet</button>
+</header>
+
+<main>
+<!-- 1. read -->
+<section data-page="read">
+  <div class="read">
+    <canvas id="phone" aria-label="A phone looks at a test strip"></canvas>
+    <div class="ask">
+      <h1 id="read-title">Lay the strip flat and take a photo.</h1>
+      <p id="read-text">Any angle is fine. Keep all ten pads and a bit of the white handle in the photo.</p>
+      <p class="err hide" role="alert"></p>
+      <div class="row" id="read-buttons"><button class="btn" id="pick" type="button">Choose a photo</button><button class="btn line" id="shoot" type="button">Use the camera</button></div>
+      <input id="file" type="file" accept="image/*" aria-label="Choose a photo"><input id="cam" type="file" accept="image/*" capture="environment" aria-label="Take a photo">
+      <p class="small">You can also drop a photo anywhere on this page. It is read on this server and never saved.</p>
+    </div>
+    <div class="racks">
+      <p><b>No photo?</b> Pick one of these real strips.</p>
+      <div class="rack">{% for i in range(1, 8) %}<button data-src="/samples/strip-{{ i }}.jpeg" aria-label="Sample strip {{ i }}"><img src="/samples/strip-{{ i }}.jpeg" alt="" class="s{{ i }}"></button>{% endfor %}</div>
+      <p class="small">H10 type: the first five. Multistix 10 SG type: the last two.</p>
+    </div>
+  </div>
+  <div class="wide guide">
+    <figure class="plate"><div class="im"><img src="/static/img/plate.webp" alt="A real strip. The ten pads are named from top to bottom." loading="lazy"></div><ol>{% for n, y in plate %}<li style="top:{{ y }}%">{{ n }}</li>{% endfor %}</ol><figcaption>A real H10 strip. Every pad has its own chemistry and looks for one thing.</figcaption></figure>
+    <div><h2>Four steps to a good reading.</h2><ol class="tell">
+      <li><div><b>Dip it quickly.</b><span>Use fresh urine in a clean cup. Wet all ten pads for about one second, then wipe the edge of the strip on the cup.</span></div></li>
+      <li><div><b>Wait the time on the bottle.</b><span>Most pads need 30 to 60 seconds, some need two minutes. If you wait longer than the bottle says, the colours are no longer right.</span></div></li>
+      <li><div><b>Lay it on plain paper.</b><span>Use daylight or a normal lamp. The white plastic of the strip shows Uronexa how yellow or dark your light is.</span></div></li>
+      <li><div><b>Take the photo from above.</b><span>Crooked is fine. All ten pads should be sharp and without a shadow on them. If the photo is not good enough, Uronexa says so and does not guess.</span></div></li></ol></div>
+  </div>
+</section>
+
+<!-- 2. result -->
+<section data-page="result" class="hide">
+  <div class="none" id="none"><h1>No result yet.</h1><p>Read a strip first. It takes about two seconds.</p><button class="btn" data-go="read">Read a strip</button></div>
+  <div id="have" class="hide">
+
+    <div class="body3d" id="body">
+      <canvas id="body-canvas" aria-label="3D body with kidneys, bladder, liver and pancreas"></canvas>
+      <div class="verdict" id="verdict">
+        <h1></h1><p class="why"></p>
+        <div class="num"><b>0</b><span>of 100 points<br>0 is best</span></div>
+        <div class="row"><a class="btn leaf" href="#care">What to do next</a><button class="btn ghost" id="speak">Listen</button></div>
+      </div>
+      <article class="detail hide" id="detail" aria-live="polite">
+        <button class="back">Whole body</button><h2></h2><p class="res"></p>
+        <dl><dt>What it is</dt><dd class="what"></dd><dt>If it is high</dt><dd class="high"></dd><dt>What can fool it</dt><dd class="fool"></dd></dl>
+        <a class="src" target="_blank" rel="noopener"></a>
+      </article>
+      <div class="reel" role="group" aria-label="The ten pads"></div>
+      <p class="hint">Drag to turn. Press a pad or an organ.</p>
+    </div>
+
+    <div class="photo wide" id="photo">
+      <div class="shot"><div class="fr"><img alt="Your strip photo with a box on each pad"><svg aria-hidden="true"></svg><i class="scan" aria-hidden="true"></i></div><div class="q"></div></div>
+      <div class="scales"><h2>Every pad, next to its colour chart.</h2><p class="lead" id="lead"></p><ol></ol></div>
+    </div>
+
+    <div class="graph" id="graph">
+      <div class="wide gh"><div><h2 id="g-title"></h2><p id="g-text"></p></div><div class="switch" role="group" aria-label="Graph"><button data-g="one" aria-pressed="true">This strip</button><button data-g="all" aria-pressed="false">All my readings</button></div></div>
+      <div class="plot"><canvas id="pads3d" aria-label="3D graph of the ten pads"></canvas><div class="labs"></div><div class="tip" role="status"></div></div>
+    </div>
+
+    <div class="points wide" id="points">
+      <div class="tower"><canvas id="tower" aria-label="3D tower of the score"></canvas><div class="labs"></div></div>
+      <div><h2>How the score is built.</h2><p class="lead">Every result that is not normal adds fixed points. Nothing is hidden, and no AI decides it.</p><ul class="reasons"></ul></div>
+    </div>
+
+    <div class="care" id="care">
+      <div class="wide">
+        <div class="left">
+          <h2></h2><p class="t"></p>
+          <div class="know"><h3>Tell us more, and the plan changes.</h3><div class="chips">{% for key, text in questions %}<button type="button" data-q="{{ key }}" aria-pressed="false">{{ text }}</button>{% endfor %}</div><p class="small">Your answers stay on this page. They are not saved.</p></div>
+          <div class="now"><h3>Get help straight away if</h3><ul></ul><p>In India, call <a href="tel:112">112</a>.</p></div>
+        </div>
+        <div class="path"></div>
+      </div>
+      <div class="wide sheet">
+        <div><h3>Tests the doctor may do</h3><ul class="tests"></ul></div>
+        <div><h3>Questions you can ask</h3><ul class="asks"></ul></div>
+        <div class="do"><button class="btn" id="print">Print for the doctor</button><button class="btn line" id="ask">Ask a question</button></div>
+      </div>
+      <p class="wide small">This plan follows fixed rules and public health pages. It is general information, not a diagnosis. No doctor has looked at your result.</p>
+    </div>
+
+    <div class="keep" id="keep">
+      <div class="wide">
+        <div><h2>Keep it, and prove it was not changed.</h2><p class="lead">These colours are made from your result. If one value changes, the whole pattern changes. Saving it on the blockchain locks it.</p>
+          <div class="row"><button class="btn leaf" id="seal">Save on the blockchain</button><button class="btn ghost" id="file-save">Download the report file</button></div></div>
+        <figure><div class="print64" id="fp"></div><figcaption class="mono"></figcaption></figure>
+        <div class="second"><h3>Want to be sure? Take a second photo of the same strip.</h3><p>Uronexa reads it again and shows how many pads agree.</p><label class="btn ghost">Choose a second photo<input type="file" accept="image/*" id="again"></label><p class="out2" role="status"></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. history -->
+<section data-page="history" class="hide">
+  <div class="none" id="hnone"><h1>No readings yet.</h1><p>They will be listed here. They stay in this browser, without the photo.</p><button class="btn" data-go="read">Read a strip</button></div>
+  <div id="hhave">
+    <div class="wide hh"><h1>Your readings over time.</h1><p class="lead" id="trend"></p></div>
+    <div class="graph"><div class="plot"><canvas id="hist3d" aria-label="3D graph of all readings"></canvas><div class="labs"></div><div class="tip"></div></div></div>
+    <div class="wide"><ul class="log"></ul><p class="small">This list stays in your browser. Photos are not kept.</p></div>
+  </div>
+</section>
+
+<!-- 4. check -->
+<section data-page="check" class="hide">
+  <div class="wide check">
+    <div><h1>Was this report changed?</h1><p class="lead">Find the record on the blockchain, then add the report file. Uronexa makes the pattern again and compares both.</p></div>
+    <form id="find"><label for="tx">1. Transaction number</label><div class="in"><input id="tx" type="text" placeholder="0x…" autocomplete="off" spellcheck="false"><button class="btn">Find</button></div><div id="rec" class="out hide" role="status"></div></form>
+    <div><label for="rep">2. Report file (.json)</label><input id="rep" type="file" accept=".json,application/json"><div id="cmp" class="out hide" role="status"></div></div>
+    <div class="pair"><figure><div class="print64 empty" id="fp-a"></div><figcaption>On the blockchain</figcaption></figure><figure><div class="print64 empty" id="fp-b"></div><figcaption>In the file</figcaption></figure></div>
+    <p class="small">Only the score and the pattern are on the blockchain. This project uses a test network on your own computer.</p>
+  </div>
+</section>
+</main>
+
+<article id="paper" aria-hidden="true"></article>
+<div class="dropper" aria-hidden="true"><b>Drop the photo</b></div>
+<dialog aria-labelledby="dh"><h2 id="dh"></h2><p id="dt"></p><div id="dx"></div><button class="btn" id="close">Close</button></dialog>
+<aside class="chat hide" aria-label="Chat helper"><header><h2>Ask about your result</h2><button id="cx" aria-label="Close chat">×</button></header><div class="msgs" data-lenis-prevent aria-live="polite"></div><form><input id="q" type="text" aria-label="Your question" placeholder="Type a question" autocomplete="off"><button class="btn">Send</button></form></aside>
+<script src="/static/vendor/ethers.umd.min.js"></script><script src="/static/vendor/qrcode.js"></script>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
