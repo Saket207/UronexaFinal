@@ -147,19 +147,25 @@ def copilot():
     contents.append({'role': 'user', 'parts': [{'text': f"{facts}\nQuestion: {message}"}]})
 
     body = json.dumps({'systemInstruction': {'parts': [{'text': COPILOT_PROMPT}]}, 'contents': contents}).encode('utf-8')
-    model = os.environ.get('GEMINI_MODEL', 'gemini-flash-latest')
-    req = urllib.request.Request(
-        f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
-        data=body, headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
-    try:
-        with urllib.request.urlopen(req, timeout=55) as response:
-            answer = json.loads(response.read().decode('utf-8'))
-        return jsonify({'reply': answer['candidates'][0]['content']['parts'][0]['text']})
-    except urllib.error.HTTPError as e:
-        return jsonify({'error': f'The chat helper could not answer (Google said {e.code}). Check your key.'}), 502
-    except Exception as e:
-        app.logger.warning('chat failed: %s', type(e).__name__)
-        return jsonify({'error': f'The chat helper could not answer ({type(e).__name__}). Please try again.'}), 502
+    # when one Google model is busy (503 or 429), the next one is tried
+    models = [os.environ.get('GEMINI_MODEL', 'gemini-flash-latest'), 'gemini-2.5-flash-lite', 'gemini-2.5-flash']
+    problem = 'no answer'
+    for model in dict.fromkeys(models):
+        req = urllib.request.Request(
+            f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+            data=body, headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as response:
+                answer = json.loads(response.read().decode('utf-8'))
+            return jsonify({'reply': answer['candidates'][0]['content']['parts'][0]['text']})
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 401, 403):
+                return jsonify({'error': f'The chat helper could not answer (Google said {e.code}). Check your key.'}), 502
+            problem = f'Google said {e.code}'
+        except Exception as e:
+            problem = type(e).__name__
+        app.logger.warning('chat model %s failed: %s', model, problem)
+    return jsonify({'error': f'Google is busy right now ({problem}). Please try again in a minute.'}), 502
 
 
 if __name__ == '__main__':
